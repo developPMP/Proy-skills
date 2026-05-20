@@ -6,12 +6,14 @@ Genera diagramas profesionales en PlantUML y Mermaid cuando el usuario pida cual
 
 | El usuario menciona… | Tipo | Herramienta |
 |---|---|---|
-| actores, roles, qué puede hacer el usuario | **Casos de uso** | PlantUML |
+| actores, roles, qué puede hacer el usuario | **Casos de uso** | Mermaid (por defecto) o PlantUML |
 | pasos, proceso, decisiones, qué pasa cuando… | **Flujo** | Mermaid |
 | llamadas entre sistemas, mensajes, API, orden | **Secuencia** | Mermaid |
 | arquitectura, componentes, infraestructura, stack | **Arquitectura** | Mermaid |
 
 Si el usuario no especifica el tipo, pregunta antes de generar. Si el contexto es claro, infiere el tipo sin preguntar.
+
+**Casos de uso:** usa Mermaid por defecto (compatible con GitHub, VS Code, Notion). Usa PlantUML solo si el usuario lo pide explícitamente.
 
 ## Proceso obligatorio
 
@@ -23,7 +25,7 @@ Si el usuario no especifica el tipo, pregunta antes de generar. Si el contexto e
 
 ## Reglas globales
 
-- Casos de uso → siempre PlantUML
+- Casos de uso → Mermaid por defecto; PlantUML solo si el usuario lo pide
 - Flujo, Secuencia, Arquitectura → siempre Mermaid
 - Máximo 12 elementos por diagrama — divide si hay más
 - Nombres en español si el usuario escribe en español
@@ -32,7 +34,126 @@ Si el usuario no especifica el tipo, pregunta antes de generar. Si el contexto e
 
 ---
 
-## Referencia: Casos de Uso (PlantUML)
+## Referencia: Casos de Uso (Mermaid — por defecto)
+
+### Propósito
+Muestra QUÉ puede hacer el sistema desde el punto de vista del usuario.
+Responde: ¿quiénes interactúan con el sistema? ¿qué funciones ofrece?
+
+### Sintaxis Mermaid para casos de uso
+
+Mermaid no tiene tipo nativo de casos de uso — se simula con `graph LR`:
+
+| Elemento | Sintaxis Mermaid | Representa |
+|---|---|---|
+| Actor | `A["👤 NombreActor"]` | Usuario o rol humano |
+| Actor sistema | `S["⚙️ SistemaExterno"]` | Sistema externo |
+| Caso de uso | `UC("Nombre del caso")` | Funcionalidad — usar paréntesis |
+| Subsistema | `subgraph Nombre` / `end` | Agrupa casos del sistema |
+| Asociación | `A --> UC` | Actor usa el caso |
+| Include | `UC1 -->|include| UC2` | UC2 siempre ocurre con UC1 |
+| Extend | `UC1 -.->|extend| UC2` | UC2 ocurre opcionalmente |
+| Herencia actor | `A2 -->|hereda| A1` | Actor hereda casos del general |
+
+### Colores para casos de uso en Mermaid
+
+```
+classDef actor    fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+classDef usecase  fill:#E1F5EE,stroke:#0F6E56,color:#085041
+classDef system   fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+classDef extend   fill:#FAEEDA,stroke:#633806,color:#412402
+```
+
+### Plantilla base — Casos de uso en Mermaid
+
+```mermaid
+graph LR
+  subgraph Sistema["Nombre del Sistema"]
+    UC1("Caso de uso 1")
+    UC2("Caso de uso 2")
+    UC3("Sub caso obligatorio")
+    UC4("Sub caso opcional")
+  end
+
+  A1["👤 Actor Primario"]
+  A2["⚙️ Actor Secundario"]
+
+  A1 --> UC1
+  A1 --> UC2
+  A2 --> UC3
+
+  UC1 -->|include| UC3
+  UC2 -.->|extend| UC4
+
+  classDef actor   fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+  classDef usecase fill:#E1F5EE,stroke:#0F6E56,color:#085041
+  classDef system  fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+
+  class A1,A2 actor
+  class UC1,UC2,UC3,UC4 usecase
+```
+
+### Ejemplo completo — Sistema POS en Mermaid
+
+```mermaid
+graph LR
+  subgraph POS["Sistema POS - Pagos"]
+    UC1("Iniciar sesión")
+    UC2("Abrir caja")
+    UC3("Procesar pago")
+    UC4("Pagar servicio")
+    UC5("Cerrar caja")
+    UC6("Anular venta")
+    UC7("Supervisar caja")
+    UC8("Validar credenciales AD")
+    UC9("Autorizar tarjeta")
+    UC10("Imprimir comprobante")
+    UC11("Registrar transacción")
+  end
+
+  C["👤 Cajero"]
+  S["👤 Supervisor"]
+  B["⚙️ Banco Autorizador"]
+  AD["⚙️ AD on-premise"]
+
+  S -->|hereda| C
+
+  C --> UC1
+  C --> UC2
+  C --> UC3
+  C --> UC4
+  C --> UC5
+  S --> UC6
+  S --> UC7
+
+  UC1 -->|include| UC8
+  UC3 -->|include| UC11
+  UC3 -.->|extend| UC9
+  UC3 -.->|extend| UC10
+  UC4 -->|include| UC11
+  UC6 -->|include| UC11
+
+  UC9 --> B
+  UC8 --> AD
+
+  classDef actor   fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+  classDef usecase fill:#E1F5EE,stroke:#0F6E56,color:#085041
+  classDef ext     fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+
+  class C,S actor
+  class B,AD ext
+  class UC1,UC2,UC3,UC4,UC5,UC6,UC7,UC8,UC9,UC10,UC11 usecase
+```
+
+### Errores comunes a evitar (Mermaid)
+
+- NO uses corchetes `[]` para casos de uso — usa paréntesis `()` para distinguirlos de procesos
+- NO pongas actores dentro del `subgraph` del sistema
+- Usa `-.->` para extend y `-->` para include — la línea punteada indica opcionalidad
+
+---
+
+## Referencia: Casos de Uso (PlantUML — solo si el usuario lo pide explícitamente)
 
 ### Propósito
 Muestra QUÉ puede hacer el sistema desde el punto de vista del usuario.
